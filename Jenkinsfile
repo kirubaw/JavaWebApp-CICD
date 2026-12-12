@@ -40,19 +40,16 @@ pipeline {
         stage('Deploy') {
     steps {
         sh '''
-            set -e
+          set -e
 
-            echo "Checking generated JAR..."
+          echo "Checking generated JAR..."
+          ls -lh target/*.jar
 
-            ls -lh target/*.jar
+          cp target/java-web-app.jar /opt/javaapp/javawebapp.jar
 
-            sudo mkdir -p /opt/javaapp
+          sudo /usr/bin/systemctl restart javawebapp
 
-            sudo cp target/*.jar /opt/javaapp/javawebapp.jar
-
-            sudo systemctl restart javawebapp
-
-            echo "Deployment completed successfully"
+           echo "Deployment completed successfully"
         '''
     }
 }
