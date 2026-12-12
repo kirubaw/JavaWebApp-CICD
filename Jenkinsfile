@@ -42,15 +42,14 @@ pipeline {
         sh '''
           set -e
 
-          echo "Checking generated JAR..."
-          ls -lh target/*.jar
+     echo "Checking generated JAR..."
+     ls -lh target/*.jar
 
-          cp target/java-web-app.jar /opt/javaapp/javawebapp.jar
+     cp target/java-web-app.jar /opt/javaapp/javawebapp.jar
 
-          sudo /usr/bin/systemctl restart javawebapp
+     sudo /usr/bin/systemctl restart javawebapp
 
-           echo "Deployment completed successfully"
-        '''
+     echo "Deployment completed successfully"
     }
 }
 
