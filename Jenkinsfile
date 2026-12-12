@@ -49,16 +49,15 @@ pipeline {
             }
         }
 
-        stage('Verify') {
-            steps {
-                echo 'Checking application service'
-
-                sh '''
-                    sleep 10
-                    sudo /usr/bin/systemctl status javawebapp --no-pager
-                '''
-            }
-        }
+      stage('Verify') {
+        steps {
+        echo 'Checking application service'
+        sh '''
+            sleep 10
+            sudo /usr/bin/systemctl status javawebapp --no-pager
+        '''
+    }
+}
     }
 
     post {
