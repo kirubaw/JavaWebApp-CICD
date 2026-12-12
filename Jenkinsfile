@@ -36,23 +36,26 @@ pipeline {
             }
         }
 
+       
         stage('Deploy') {
-            steps {
-                echo 'Deploying application'
+    steps {
+        sh '''
+            set -e
 
-                sh '''
-                    set -e
+            echo "Checking generated JAR..."
 
-                    sudo mkdir -p /opt/javaapp
+            ls -lh target/*.jar
 
-                    sudo cp target/*.jar /opt/javaapp/javawebapp.jar
+            sudo mkdir -p /opt/javaapp
 
-                    sudo systemctl restart javawebapp
+            sudo cp target/*.jar /opt/javaapp/javawebapp.jar
 
-                    echo "Deployment completed"
-                '''
-            }
-        }
+            sudo systemctl restart javawebapp
+
+            echo "Deployment completed successfully"
+        '''
+    }
+}
 
         stage('Verify Deployment') {
             steps {
