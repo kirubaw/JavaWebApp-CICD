@@ -8,7 +8,7 @@ pipeline {
 
     environment {
         APP_NAME = 'java-web-app'
-        DEPLOY_HOST = 'YOUR_APP_SERVER_PUBLIC_IP'
+        DEPLOY_HOST = '50.16.144.66'
         DEPLOY_USER = 'ubuntu'
         DEPLOY_DIR = '/home/ubuntu/javawebapp'
     }
