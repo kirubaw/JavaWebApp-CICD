@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -9,11 +8,9 @@ pipeline {
 
     environment {
         APP_NAME = 'java-web-app'
-        DEPLOY_HOST = '50.16.144.66'
-        INSTANCE_ID = 'i-0c0639a28bbc95c64'
-        S3_BUCKET = 'javawebapp-artifacts'
+        DEPLOY_HOST = '18.212.247.91'
+        DEPLOY_USER = 'ubuntu'
         DEPLOY_DIR = '/home/ubuntu/javawebapp'
-        AWS_DEFAULT_REGION = 'us-east-1'
     }
 
     stages {
@@ -29,60 +26,32 @@ pipeline {
             }
         }
 
-        stage('Upload Artifact') {
-            steps {
-                withCredentials([[$class: 'AmazonWebServicesCredentialsBinding',
-                    credentialsId: 'aws-deploy-credentials']]) {
-                    sh '''
-                        aws s3 cp target/${APP_NAME}.jar \
-                        s3://${S3_BUCKET}/${APP_NAME}.jar
-                    '''
-                }
-            }
-        }
-
         stage('Deploy to Cloud Server') {
             steps {
-                withCredentials([[$class: 'AmazonWebServicesCredentialsBinding',
-                    credentialsId: 'aws-deploy-credentials']]) {
+                sshagent(credentials: ['ec2-deploy-key']) {
                     sh '''
-                        aws ssm send-command \
-                          --instance-ids "$INSTANCE_ID" \
-                          --document-name "AWS-RunShellScript" \
-                          --parameters '{"commands":["mkdir -p /home/ubuntu/javawebapp","aws s3 cp s3://'${S3_BUCKET}'/'${APP_NAME}'.jar /home/ubuntu/javawebapp/app.jar","systemctl restart javawebapp","systemctl is-active javawebapp"]}' \
-                          --region "$AWS_DEFAULT_REGION" \
-                          --query "Command.CommandId" \
-                          --output text > command-id.txt
-
-                        COMMAND_ID=$(cat command-id.txt)
-
-                        sleep 10
-
-                        aws ssm get-command-invocation \
-                          --command-id "$COMMAND_ID" \
-                          --instance-id "$INSTANCE_ID" \
-                          --region "$AWS_DEFAULT_REGION"
+                      set -e
+                      mkdir -p ~/.ssh
+                      chmod 700 ~/.ssh
+                      # For a lab only: preferably pre-verify and pin the host key.
+                      ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+                      ssh "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p $DEPLOY_DIR"
+                      scp target/${APP_NAME}.jar "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_DIR/app.jar"
+                      ssh "$DEPLOY_USER@$DEPLOY_HOST" "sudo systemctl restart javawebapp"
+                      ssh "$DEPLOY_USER@$DEPLOY_HOST" "sudo systemctl is-active --quiet javawebapp"
+                      curl --fail --retry 10 --retry-delay 3 "http://$DEPLOY_HOST:8080/api/health"
                     '''
                 }
-            }
-        }
-
-        stage('Verify Deployment') {
-            steps {
-                sh '''
-                    curl --fail --retry 10 --retry-delay 3 \
-                    http://${DEPLOY_HOST}:8080/api/health
-                '''
             }
         }
     }
 
     post {
         success {
-            echo 'CI/CD completed successfully!'
+            echo 'CI/CD completed: application deployed successfully.'
         }
         failure {
-            echo 'Deployment failed. Check console output.'
+            echo 'Pipeline failed. Check the stage console output.'
         }
     }
 }
