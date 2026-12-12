@@ -3,21 +3,15 @@ pipeline {
     agent any
 
     tools {
-        jdk 'JDK21'
+        jdk 'JDK17'
         maven 'Maven3'
-    }
-
-    environment {
-        APP_NAME = 'javawebapp'
-        DEPLOY_DIR = '/opt/javaapp'
-        JAR_FILE = 'target/*.jar'
     }
 
     stages {
 
         stage('Checkout') {
             steps {
-                echo 'Downloading source code from GitHub'
+                echo 'Checking out source code'
                 checkout scm
             }
         }
@@ -36,30 +30,33 @@ pipeline {
             }
         }
 
-       
         stage('Deploy') {
-    steps {
-        sh '''
-          set -e
-
-     echo "Checking generated JAR..."
-     ls -lh target/*.jar
-
-     cp target/java-web-app.jar /opt/javaapp/javawebapp.jar
-
-     sudo /usr/bin/systemctl restart javawebapp
-
-     echo "Deployment completed successfully"
-    }
-}
-
-        stage('Verify Deployment') {
             steps {
+                echo 'Deploying application'
+
+                sh '''
+                    set -e
+
+                    echo "Checking generated JAR..."
+                    ls -lh target/java-web-app.jar
+
+                    cp target/java-web-app.jar /opt/javaapp/javawebapp.jar
+
+                    sudo /usr/bin/systemctl restart javawebapp
+
+                    echo "Deployment completed successfully"
+                '''
+            }
+        }
+
+        stage('Verify') {
+            steps {
+                echo 'Checking application service'
+
                 sh '''
                     sleep 10
-                    sudo systemctl status javawebapp --no-pager
+                    sudo /usr/bin/systemctl status javawebapp --no-pager
                 '''
-                echo 'Deployment verification completed'
             }
         }
     }
@@ -74,3 +71,5 @@ pipeline {
         }
     }
 }
+
+
