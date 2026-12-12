@@ -1,57 +1,77 @@
+
 pipeline {
     agent any
 
     tools {
-        jdk 'JDK21'
+        jdk 'JDK17'
         maven 'Maven3'
     }
 
     environment {
-        APP_NAME = 'java-web-app'
-        DEPLOY_HOST = '18.212.247.91'
-        DEPLOY_USER = 'ubuntu'
-        DEPLOY_DIR = '/home/ubuntu/javawebapp'
+        APP_NAME = 'javawebapp'
+        DEPLOY_DIR = '/opt/javaapp'
+        JAR_FILE = 'target/*.jar'
     }
 
     stages {
+
         stage('Checkout') {
             steps {
+                echo 'Downloading source code from GitHub'
                 checkout scm
             }
         }
 
-        stage('Build and Test') {
+        stage('Build') {
             steps {
-                sh 'mvn -B clean verify'
+                echo 'Building Java application'
+                sh 'mvn clean package -DskipTests'
             }
         }
 
-        stage('Deploy to Cloud Server') {
+        stage('Test') {
             steps {
-                sshagent(credentials: ['ec2-deploy-key']) {
-                    sh '''
-                      set -e
-                      mkdir -p ~/.ssh
-                      chmod 700 ~/.ssh
-                      # For a lab only: preferably pre-verify and pin the host key.
-                      ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
-                      ssh "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p $DEPLOY_DIR"
-                      scp target/${APP_NAME}.jar "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_DIR/app.jar"
-                      ssh "$DEPLOY_USER@$DEPLOY_HOST" "sudo systemctl restart javawebapp"
-                      ssh "$DEPLOY_USER@$DEPLOY_HOST" "sudo systemctl is-active --quiet javawebapp"
-                      curl --fail --retry 10 --retry-delay 3 "http://$DEPLOY_HOST:8080/api/health"
-                    '''
-                }
+                echo 'Running application tests'
+                sh 'mvn test'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                echo 'Deploying application'
+
+                sh '''
+                    set -e
+
+                    sudo mkdir -p /opt/javaapp
+
+                    sudo cp target/*.jar /opt/javaapp/javawebapp.jar
+
+                    sudo systemctl restart javawebapp
+
+                    echo "Deployment completed"
+                '''
+            }
+        }
+
+        stage('Verify Deployment') {
+            steps {
+                sh '''
+                    sleep 10
+                    sudo systemctl status javawebapp --no-pager
+                '''
+                echo 'Deployment verification completed'
             }
         }
     }
 
     post {
         success {
-            echo 'CI/CD completed: application deployed successfully.'
+            echo 'CI/CD Pipeline Completed Successfully!'
         }
+
         failure {
-            echo 'Pipeline failed. Check the stage console output.'
+            echo 'CI/CD Pipeline Failed. Check Console Output.'
         }
     }
 }
