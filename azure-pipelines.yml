@@ -1,0 +1,38 @@
+
+trigger:
+- main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+stages:
+- stage: Build
+  displayName: 'Build Java Application'
+
+  jobs:
+  - job: MavenBuild
+    displayName: 'Maven Build'
+
+    steps:
+    - task: JavaToolInstaller@0
+      displayName: 'Install Java 21'
+      inputs:
+        versionSpec: '21'
+        jdkArchitectureOption: 'x64'
+        jdkSourceOption: 'PreInstalled'
+
+    - script: |
+        java -version
+        mvn -version
+      displayName: 'Check Java and Maven'
+
+    - script: |
+        mvn -B clean package
+      displayName: 'Build using Maven'
+
+    - task: PublishPipelineArtifact@1
+      displayName: 'Publish JAR Artifact'
+      inputs:
+        targetPath: '$(System.DefaultWorkingDirectory)/target'
+        artifact: 'JavaWebApp'
+        publishLocation: 'pipeline'
